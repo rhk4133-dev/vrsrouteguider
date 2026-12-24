@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>VRS ROUTE GUIDER</title>
+
+  <style>
+    :root {
+      --navy: #0b1b33; --navy-2: #12294a; --blue: #2563ff; --green: #12b886;
+      --red: #e5383b; --text: #0f1b2d; --muted: #6b7a90; --line: #d9e0ea; --bg: #f5f7fb;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; }
+    body { font-family: "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); }
+
+    .app {
+      max-width: 520px; margin: 0 auto; min-height: 100%; background: #fff;
+      position: relative; padding-bottom: 90px; box-shadow: 0 0 40px rgba(0,0,0,.08);
+    }
+
+    .hero {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(80,120,190,.25), transparent 45%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #fff; padding: 18px 20px 90px;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
+    .brand span { font-size: 21px; font-weight: 800; letter-spacing: .3px; }
+    .menu-btn { width: 42px; height: 42px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center; }
+    .hero h1 { font-size: 22px; margin: 26px 0 4px; font-weight: 700; }
+    .hero p { margin: 0; color: #b8c4d6; font-size: 15px; }
+
+    .card { position: relative; margin: -62px 16px 0; background: #fff; border-radius: 18px; padding: 18px 16px 16px; box-shadow: 0 10px 30px rgba(15,27,45,.15); }
+    .fields { position: relative; padding-left: 28px; padding-right: 36px; }
+    .rail { position: absolute; left: 4px; top: 40px; bottom: 40px; border-left: 2px dashed #c3ccd9; }
+    .dot { position: absolute; left: -3px; width: 14px; height: 14px; border-radius: 50%; }
+    .dot.start { background: var(--green); top: 33px; }
+    .pin-dest { position: absolute; left: -4px; top: 118px; }
+
+    .field { position: relative; margin-bottom: 14px; }
+    .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .input-wrap { position: relative; }
+    .input-wrap > svg.lead { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
+    .input-wrap input { width: 100%; height: 48px; padding: 0 44px 0 40px; border: 1.5px solid var(--line); border-radius: 10px; font-size: 15px; color: var(--text); background: #fff; outline: none; }
+    .input-wrap input:focus { border-color: var(--blue); }
+    .locate-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+    .swap-btn { position: absolute; right: -2px; top: 82px; width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; }
+
+    .suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 220px; overflow-y: auto; display: none; }
+    .suggest div { padding: 11px 14px; font-size: 14px; cursor: pointer; }
+    .suggest div:hover { background: #eef3ff; }
+
+    .find-btn { width: 100%; height: 52px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 16px rgba(37,99,255,.35); }
+    .find-btn:disabled { opacity: .7; cursor: wait; }
+
+    .section { padding: 22px 18px 0; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-head h2 { margin: 0; font-size: 18px; }
+    .sub-title { font-size: 15px; font-weight: 700; margin: 18px 0 10px; }
+    .link-btn { border: 0; background: none; color: var(--blue); font-size: 14px; cursor: pointer; }
+
+    .recent-item { display: flex; align-items: center; gap: 12px; padding: 12px 6px; border-bottom: 1px solid #eef1f6; cursor: pointer; }
+    .recent-ico { width: 38px; height: 38px; border-radius: 50%; background: #eef3ff; display: grid; place-items: center; flex: none; }
+    .recent-text { flex: 1; min-width: 0; }
+    .recent-text b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .recent-text small { color: var(--muted); font-size: 12px; }
+    .recent-del { border: 0; background: none; color: #9aa7ba; font-size: 20px; cursor: pointer; padding: 4px 8px; }
+    .empty { text-align: center; color: var(--muted); padding: 40px 10px; font-size: 14px; line-height: 1.6; }
+
+    .bus-card { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; background: #fff; }
+    .bus-card:active { background: #f1f5ff; }
+    .bus-main { flex: 1; min-width: 0; font-size: 15px; }
+    .bus-main small { color: var(--muted); font-size: 12px; line-height: 1.5; display: block; margin-top: 2px; }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #e7f8f1; color: #0b7a57; margin-left: 4px; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; box-shadow: 0 0 0 4px rgba(18,184,134,.2); }
+    .go { color: #9aa7ba; font-size: 22px; }
+    .all-map-btn { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; margin-bottom: 12px; }
+
+    .result { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .result-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 8px; }
+    .leg { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 14px; }
+    .tag { min-width: 54px; text-align: center; padding: 3px 8px; border-radius: 6px; background: var(--blue); color: #fff; font-weight: 700; font-size: 13px; }
+    .tag.walk { background: #e6eaf1; color: #44536b; }
+    .leg small { color: var(--muted); }
+    .note { font-size: 13px; color: var(--muted); padding: 6px 2px; line-height: 1.5; }
+    .error { color: #b42318; background: #fef3f2; padding: 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; }
+
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 40; }
+    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 260px; background: #fff; z-index: 50; transform: translateX(100%); transition: transform .25s ease; padding: 24px 18px; box-shadow: -8px 0 30px rgba(0,0,0,.2); }
+    .drawer.open { transform: translateX(0); }
+    .drawer h3 { margin: 0 0 18px; }
+    .drawer a { display: block; padding: 14px 8px; color: var(--text); text-decoration: none; border-bottom: 1px solid #eef1f6; font-size: 16px; }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; background: #fff; border-top: 1px solid #e6ebf2; display: flex; z-index: 30; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 12px; text-decoration: none; color: #6b7a90; font-size: 13px; position: relative; }
+    .nav-item.active { color: var(--blue); }
+    .nav-item.active::before { content: ""; position: absolute; top: -1px; left: 12%; right: 12%; height: 3px; background: var(--blue); border-radius: 0 0 3px 3px; }
+  </style>
+:root {
+  --primary: #3157d5;
+  --primary-dark: #2445b8;
+  --primary-soft: #e8edff;
+  --green: #16866b;
+  --red: #d94b55;
+  --text: #191c29;
+  --muted: #777d90;
+  --line: #e5e7ef;
+  --bg: #f5f6fc;
+  --surface: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: "Google Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+button, input {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  max-width: 520px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding-bottom: 100px;
+  position: relative;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* HEADER */
+
+.hero {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(255,255,255,.19), transparent 35%),
+    linear-gradient(145deg, #263f9e, #4168e7);
+  color: white;
+  padding: 22px 22px 100px;
+  border-radius: 0 0 32px 32px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  text-decoration: none;
+}
+
+.brand span {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+
+.menu-btn {
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 16px;
+  background: rgba(255,255,255,.16);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.menu-btn:active {
+  transform: scale(.94);
+  background: rgba(255,255,255,.28);
+}
+
+.hero h1 {
+  font-size: 25px;
+  line-height: 1.3;
+  font-weight: 750;
+  margin: 30px 0 7px;
+}
+
+.hero p {
+  margin: 0;
+  color: #e0e6ff;
+  font-size: 14px;
+  letter-spacing: .2px;
+}
+
+/* ROUTE SEARCH CARD */
+
+.card {
+  position: relative;
+  margin: -68px 14px 0;
+  padding: 23px 18px 19px;
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 28px;
+  box-shadow: 0 12px 35px rgba(36,52,110,.12);
+}
+
+.fields {
+  position: relative;
+  padding-left: 29px;
+  padding-right: 35px;
+}
+
+.rail {
+  position: absolute;
+  left: 5px;
+  top: 43px;
+  bottom: 44px;
+  border-left: 2px dashed #c9cee0;
+}
+
+.dot {
+  position: absolute;
+  left: -1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+
+.dot.start {
+  background: #1b9b78;
+  top: 35px;
+  box-shadow: 0 0 0 5px #e2f5ee;
+}
+
+.pin-dest {
+  position: absolute;
+  left: -4px;
+  top: 118px;
+}
+
+.field {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #555b70;
+  margin-bottom: 8px;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.input-wrap > svg.lead {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.input-wrap input {
+  width: 100%;
+  height: 55px;
+  padding: 0 45px 0 43px;
+  border: 1.5px solid #e3e5ee;
+  border-radius: 17px;
+  background: #f7f8fd;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: .2s;
+}
+
+.input-wrap input::placeholder {
+  color: #9a9eb0;
+}
+
+.input-wrap input:focus {
+  border-color: var(--primary);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(49,87,213,.09);
+}
+
+.locate-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--primary-soft);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.locate-btn:active {
+  transform: translateY(-50%) scale(.92);
+}
+
+.swap-btn {
+  position: absolute;
+  right: -3px;
+  top: 84px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e2e5f0;
+  border-radius: 13px;
+  background: white;
+  box-shadow: 0 3px 10px rgba(0,0,0,.06);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.swap-btn:active {
+  transform: scale(.9);
+}
+
+/* AUTOCOMPLETE */
+
+.suggest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  box-shadow: 0 12px 28px rgba(20,30,70,.13);
+  max-height: 220px;
+  overflow-y: auto;
+  display: none;
+}
+
+.suggest div {
+  padding: 14px 15px;
+  font-size: 14px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f1f6;
+}
+
+.suggest div:last-child {
+  border-bottom: 0;
+}
+
+.suggest div:hover {
+  background: var(--primary-soft);
+}
+
+/* FIND ROUTE BUTTON */
+
+.find-btn {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--primary);
+  color: white;
+  font-size: 16px;
+  font-weight: 750;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  box-shadow: 0 7px 17px rgba(49,87,213,.25);
+  transition: .2s;
+}
+
+.find-btn:active {
+  transform: scale(.98);
+  background: var(--primary-dark);
+}
+
+.find-btn:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+/* SECTIONS */
+
+.section {
+  padding: 27px 19px 0;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -.3px;
+}
+
+.sub-title {
+  font-size: 15px;
+  font-weight: 750;
+  margin: 21px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 10px;
+}
+
+.link-btn:active {
+  background: var(--primary-soft);
+}
+
+/* RECENT SEARCHES */
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px;
+  margin-bottom: 9px;
+  background: white;
+  border: 1px solid #eaebf2;
+  border-radius: 19px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.recent-item:active {
+  background: var(--primary-soft);
+  transform: scale(.99);
+}
+
+.recent-ico {
+  width: 43px;
+  height: 43px;
+  border-radius: 15px;
+  background: #edf0ff;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.recent-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.recent-text b {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-text small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.recent-del {
+  border: 0;
+  background: #f5f5fa;
+  color: #8990a2;
+  font-size: 21px;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 35px 15px;
+  font-size: 14px;
+  line-height: 1.7;
+  background: white;
+  border-radius: 20px;
+  border: 1px dashed #dfe2ed;
+}
+
+/* LIVE BUS CARDS */
+
+.bus-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 13px;
+  margin-bottom: 11px;
+  background: white;
+  border: 1px solid #e8eaf2;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.bus-card:active {
+  background: #f0f2ff;
+  transform: scale(.99);
+}
+
+.bus-main {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.bus-main b {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.bus-main small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+  display: block;
+  margin-top: 5px;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #e4f5ed;
+  color: #087653;
+  margin-left: 4px;
+}
+
+.live-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #16a477;
+  margin-right: 6px;
+  box-shadow: 0 0 0 4px rgba(22,164,119,.13);
+}
+
+.go {
+  color: #8d93a8;
+  font-size: 25px;
+  font-weight: 400;
+}
+
+.tag {
+  min-width: 55px;
+  text-align: center;
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: #e9edff;
+  color: #3157d5;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.tag.walk {
+  background: #f0f0f5;
+  color: #62677a;
+}
+
+.all-map-btn {
+  width: 100%;
+  padding: 15px;
+  border: 0;
+  border-radius: 16px;
+  background: #e8edff;
+  color: #3157d5;
+  font-weight: 750;
+  font-size: 14px;
+  cursor: pointer;
+  margin-bottom: 13px;
+}
+
+.all-map-btn:active {
+  background: #dce4ff;
+}
+
+/* JOURNEY OPTIONS */
+
+.result {
+  background: white;
+  border: 1px solid #e8eaf2;
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 3px 12px rgba(25,35,80,.035);
+}
+
+.result-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 750;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.leg {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 9px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  border-top: 1px solid #f0f1f6;
+}
+
+.leg small {
+  color: var(--muted);
+}
+
+.note {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 12px;
+  line-height: 1.6;
+  background: #f0f2fb;
+  border-radius: 14px;
+  margin: 10px 0;
+}
+
+.error {
+  color: #a52c35;
+  background: #fff0f1;
+  border: 1px solid #f6d5d8;
+  padding: 14px;
+  border-radius: 15px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* SIDE DRAWER */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,20,40,.42);
+  backdrop-filter: blur(3px);
+  display: none;
+  z-index: 40;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(300px, 82vw);
+  background: #f9f9ff;
+  z-index: 50;
+  transform: translateX(100%);
+  transition: transform .28s ease;
+  padding: 30px 20px;
+  box-shadow: -10px 0 35px rgba(0,0,0,.15);
+  border-radius: 25px 0 0 25px;
+}
+
+.drawer.open {
+  transform: translateX(0);
+}
+
+.drawer h3 {
+  margin: 0 0 25px;
+  font-size: 22px;
+  color: var(--primary);
+}
+
+.drawer a {
+  display: flex;
+  align-items: center;
+  padding: 16px 14px;
+  margin-bottom: 7px;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.drawer a:hover {
+  background: #e9edff;
+  color: var(--primary);
+}
+
+/* BOTTOM NAVIGATION */
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 520px;
+  background: rgba(255,255,255,.96);
+  backdrop-filter: blur(15px);
+  border-top: 1px solid #e9eaf1;
+  display: flex;
+  z-index: 30;
+  padding: 7px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 0;
+  text-decoration: none;
+  color: #85899a;
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 16px;
+  transition: .2s;
+}
+
+.nav-item.active {
+  color: #3157d5;
+}
+
+.nav-item.active svg {
+  background: #e8edff;
+  border-radius: 13px;
+  padding: 5px;
+  width: 58px;
+  height: 32px;
+}
+
+/* RESPONSIVE */
+
+@media (min-width: 600px) {
+  body {
+    padding: 20px 0;
+  }
+
+  .app {
+    min-height: calc(100vh - 40px);
+    border-radius: 28px;
+    box-shadow: 0 10px 50px rgba(25,35,80,.10);
+  }
+
+  .bottom-nav {
+    bottom: 20px;
+    border-radius: 0 0 28px 28px;
+  }
+}
+
+@media (max-width: 360px) {
+  .hero {
+    padding-left: 17px;
+    padding-right: 17px;
+  }
+
+  .brand span {
+    font-size: 16px;
+  }
+
+  .card {
+    margin-left: 10px;
+    margin-right: 10px;
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+
+  .section {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+  <script type="module">
+    import { API, esc, getJSON, loadVehInfo, getVehInfo, routeOf, getTripBuses, proxyReady } from "./common.js";
+
+    const RECENT_KEY = "vrs_recent";
+    const MAX_RECENT = 8;
+    const $ = (id) => document.getElementById(id);
+    const fromEl = $("from"), toEl = $("to");
+
+    const valueOf = (el) => el.dataset.value || el.value.trim();
+    function setField(el, label, value) { el.value = label; el.dataset.value = value || label; }
+    [fromEl, toEl].forEach(el => el.addEventListener("input", () => { delete el.dataset.value; }));
+
+    /* ---------- Drawer ---------- */
+    $("menuBtn").onclick = () => { $("drawer").classList.add("open"); $("overlay").style.display = "block"; };
+    $("overlay").onclick = () => { $("drawer").classList.remove("open"); $("overlay").style.display = "none"; };
+
+    /* ---------- Swap & my location ---------- */
+    $("swapBtn").onclick = () => {
+      const a = { label: fromEl.value, value: fromEl.dataset.value };
+      const b = { label: toEl.value, value: toEl.dataset.value };
+      fromEl.value = b.label; toEl.value = a.label;
+      b.value ? fromEl.dataset.value = b.value : delete fromEl.dataset.value;
+      a.value ? toEl.dataset.value = a.value : delete toEl.dataset.value;
+    };
+
+    $("locateBtn").onclick = () => {
+      if (!navigator.geolocation) return alert("Location is not supported on this device.");
+      fromEl.value = "Finding your location...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          setField(fromEl, "My current location", `${latitude.toFixed(5)},${longitude.toFixed(5)}`);
+        },
+        () => { fromEl.value = ""; alert("Could not get your location. Please allow location access."); },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    };
+
+    /* ---------- Stop name suggestions ---------- */
+    function extractNames(data) {
+      const out = [];
+      (function walk(n) {
+        if (Array.isArray(n)) return n.forEach(walk);
+        if (n && typeof n === "object") {
+          const name = n.name || n.stop_name || n.title;
+          if (typeof name === "string") out.push(name);
+          else Object.values(n).forEach(walk);
+        }
+      })(data);
+      return [...new Set(out)].slice(0, 8);
+    }
+
+    function attachSuggest(input, box) {
+      let timer;
+      input.addEventListener("input", () => {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) { box.style.display = "none"; return; }
+        timer = setTimeout(async () => {
+          try {
+            const names = extractNames(await getJSON(`${API}/stops?system=bengaluru&q=${encodeURIComponent(q)}&limit=8`));
+            if (!names.length) { box.style.display = "none"; return; }
+            box.innerHTML = names.map(n => `<div>${esc(n)}</div>`).join("");
+            box.style.display = "block";
+            [...box.children].forEach(div => div.onclick = () => { setField(input, div.textContent); box.style.display = "none"; });
+          } catch { box.style.display = "none"; }
+        }, 300);
+      });
+      document.addEventListener("click", (e) => {
+        if (!box.contains(e.target) && e.target !== input) box.style.display = "none";
+      });
+    }
+    attachSuggest(fromEl, $("sg-from"));
+    attachSuggest(toEl, $("sg-to"));
+
+    /* ---------- Recent searches ---------- */
+    const loadRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } };
+    const saveRecent = (list) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch {} };
+
+    function addRecent(item) {
+      const list = loadRecent().filter(r => !(r.fromValue === item.fromValue && r.toValue === item.toValue));
+      list.unshift(item);
+      saveRecent(list.slice(0, MAX_RECENT));
+      renderRecent();
+    }
+
+    function renderRecent() {
+      const list = loadRecent();
+      const box = $("recentList");
+      $("clearRecent").style.display = list.length ? "" : "none";
+      if (!list.length) {
+        box.innerHTML = `<div class="empty">No recent searches yet.<br>Your journeys will appear here.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((r, i) => `
+        <div class="recent-item" data-i="${i}">
+          <div class="recent-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563ff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </div>
+          <div class="recent-text">
+            <b>${esc(r.fromLabel)} → ${esc(r.toLabel)}</b>
+            <small>${esc(new Date(r.time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))}</small>
+          </div>
+          <button class="recent-del" data-del="${i}" aria-label="Remove">×</button>
+        </div>`).join("");
+
+      box.querySelectorAll(".recent-item").forEach(row => {
+        row.onclick = (e) => {
+          const i = +row.dataset.i;
+          if (e.target.dataset.del !== undefined) {
+            const l = loadRecent(); l.splice(i, 1); saveRecent(l); renderRecent();
+            return;
+          }
+          const r = loadRecent()[i];
+          setField(fromEl, r.fromLabel, r.fromValue);
+          setField(toEl, r.toLabel, r.toValue);
+          findRoute();
+        };
+      });
+    }
+    $("clearRecent").onclick = () => { saveRecent([]); renderRecent(); };
+
+    /* ---------- Map link ---------- */
+    function mapLink(trip, bus) {
+      const p = new URLSearchParams({ from: trip.fromVal, to: trip.toVal, fl: trip.fromLabel, tl: trip.toLabel });
+      if (bus) p.set("bus", bus);
+      return "map.html?" + p.toString();
+    }
+
+    /* ---------- Live buses that really take you there ---------- */
+    function renderLive(trip, t) {
+      const vi = getVehInfo();
+      const items = t.buses.slice(0, 20);
+
+      if (!items.length) {
+        $("live").innerHTML = proxyReady()
+          ? `<div class="note">No live bus is coming on this route right now. Buses going the opposite way, or that already passed your stop, are hidden.</div>`
+          : `<div class="error">Live bus data is blocked by the browser. Set <b>CORS_PROXY</b> in <b>common.js</b> to your Cloudflare worker address.</div>`;
+        return;
+      }
+
+      $("live").innerHTML =
+        `<button class="all-map-btn" id="allOnMap">Show all ${items.length} buses on map</button>` +
+        (t.checked ? "" : `<div class="note">Route check was not possible, so these are the buses the planner listed.</div>`) +
+        `<div class="sub-title"><span class="live-dot"></span>Live buses on this route</div>` +
+        items.map(x => {
+          const info = vi.get(x.reg) || {};
+          const route = x.route || routeOf(info) || "Bus";
+          const kmh = x.speed ? Math.round(x.speed * 3.6) : 0;
+          return `<div class="bus-card" data-reg="${esc(x.reg)}">
+            <span class="tag">${esc(route)}</span>
+            <div class="bus-main">
+              <b>${esc(x.reg)}</b>
+              ${info.ac ? '<span class="badge">AC</span>' : ""}
+              ${info.electric ? '<span class="badge">EV</span>' : ""}
+              <small>
+                ${x.boardStop ? "Board at " + esc(x.boardStop) : ""}${x.dist != null ? " · " + (x.dist / 1000).toFixed(1) + " km away" : ""}
+                ${x.alightStop ? "<br>Get down at " + esc(x.alightStop) : ""}
+                ${kmh ? " · " + kmh + " km/h" : ""}
+              </small>
+            </div>
+            <span class="go">›</span>
+          </div>`;
+        }).join("");
+
+      $("allOnMap").onclick = () => { location.href = mapLink(trip); };
+      document.querySelectorAll(".bus-card").forEach(c =>
+        c.onclick = () => { location.href = mapLink(trip, c.dataset.reg); });
+    }
+
+    /* ---------- Journey options (planner) ---------- */
+    const nm = (x) => typeof x === "string" ? x : (x?.name || x?.stop_name || "");
+    const pick = (o, keys) => { for (const k of keys) if (o && o[k] != null && o[k] !== "") return o[k]; };
+
+    function pickOptions(d) {
+      if (Array.isArray(d)) return d;
+      for (const k of ["journeys", "options", "itineraries", "plans", "results", "routes"])
+        if (Array.isArray(d?.[k])) return d[k];
+      return Object.values(d || {}).find(v => Array.isArray(v) && v.length && typeof v[0] === "object") || [];
+    }
+
+    function renderOption(opt) {
+      const dur = pick(opt, ["duration_min", "total_min", "minutes", "duration", "total_minutes"]);
+      const dep = pick(opt, ["depart", "departure", "dep", "start", "departs"]);
+      const arr = pick(opt, ["arrive", "arrival", "arr", "end", "arrives"]);
+      const legs = pick(opt, ["legs", "steps", "segments"]) || [];
+
+      const legsHtml = Array.isArray(legs) ? legs.map(l => {
+        const route = pick(l, ["route", "route_no", "route_name", "route_short_name", "line", "bus", "number"]);
+        const mode = String(pick(l, ["mode", "type"]) || "").toLowerCase();
+        const isWalk = mode.includes("walk") || (!route && !mode.includes("bus"));
+        const a = nm(pick(l, ["from", "from_stop", "board", "board_stop", "origin"]));
+        const b = nm(pick(l, ["to", "to_stop", "alight", "alight_stop", "destination"]));
+        const mins = pick(l, ["minutes", "duration_min", "min", "duration"]);
+        return `<div class="leg">
+          <span class="tag ${isWalk ? "walk" : ""}">${isWalk ? "Walk" : esc(typeof route === "object" ? nm(route) : route)}</span>
+          <div>${esc(a)}${a && b ? " → " : ""}${esc(b)}${mins ? `<br><small>${esc(mins)} min</small>` : ""}</div>
+        </div>`;
+      }).join("") : "";
+
+      return `<div class="result">
+        <div class="result-head">
+          <span>${dur ? esc(dur) + " min" : "Journey option"}</span>
+          <span>${esc(dep || "")}${dep && arr ? " → " : ""}${esc(arr || "")}</span>
+        </div>
+        ${legsHtml || `<div class="note">${esc(JSON.stringify(opt).slice(0, 300))}</div>`}
+      </div>`;
+    }
+
+    /* ---------- Find buses ---------- */
+    async function findRoute() {
+      const fromLabel = fromEl.value.trim(), toLabel = toEl.value.trim();
+      const fromVal = valueOf(fromEl), toVal = valueOf(toEl);
+      if (!fromLabel || !toLabel) { alert("Please enter both start and destination."); return; }
+
+      const trip = { fromLabel, toLabel, fromVal, toVal };
+      const btn = $("findBtn");
+      btn.disabled = true;
+      $("resultsSection").style.display = "block";
+      $("live").innerHTML = `<div class="note">Checking which live buses take you from ${esc(fromLabel)} to ${esc(toLabel)}...</div>`;
+      $("results").innerHTML = "";
+      $("recentSection").style.display = "none";
+
+      addRecent({ fromLabel, toLabel, fromValue: fromVal, toValue: toVal, time: Date.now() });
+
+      try {
+        const t = await getTripBuses(fromVal, toVal);
+        await loadVehInfo();
+        renderLive(trip, t);
+
+        const options = t.plan && !t.plan.error ? pickOptions(t.plan) : [];
+        $("results").innerHTML = options.length
+          ? `<div class="sub-title">Journey options</div>` + options.map(renderOption).join("")
+          : "";
+      } catch (err) {
+        console.error(err);
+        $("live").innerHTML = `<div class="error">Network error. Please try again.</div>`;
+      }
+      btn.disabled = false;
+    }
+
+    $("findBtn").onclick = findRoute;
+    [fromEl, toEl].forEach(el => el.addEventListener("keydown", (e) => { if (e.key === "Enter") findRoute(); }));
+
+    $("closeResults").onclick = () => {
+      $("resultsSection").style.display = "none";
+      $("recentSection").style.display = "block";
+    };
+
+    renderRecent();
+  </script>
+</body>
+</html>
